@@ -20,4 +20,7 @@
 
     //add jQuery UI css file
     NopHtml.AppendCssFileParts("~/lib_npm/jquery-ui-dist/jquery-ui.min.css");
+
+    //Tiny World: isolated brand layer. Add (rather than append) so it is rendered after Bloom's base CSS.
+    NopHtml.AddCssFileParts($"~/Themes/{themeName}/Content/css/tiny-world-branding.css");
 }

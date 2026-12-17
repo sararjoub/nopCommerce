@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title desc">
+  <title id="title">Tiny World compact logo</title>
+  <desc id="desc">A miniature sage cottage with the initials TW.</desc>
+  <g stroke="#4C6152" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 73 80 27l56 46v63H24Z" fill="#F8F5ED" stroke-width="4"/>
+    <path d="m16 78 64-53 64 53" fill="none" stroke-width="7"/>
+    <rect x="39" y="78" width="23" height="26" fill="#DCE3D5" stroke-width="4"/>
+    <path d="M50.5 78v26M39 91h23" stroke-width="2.5"/>
+    <path d="M92 136V84h27v52" fill="#D8C3A8" stroke-width="4"/>
+    <circle cx="112" cy="108" r="3" fill="#594E40" stroke="none"/>
+    <path d="M24 136h112" fill="none" stroke-width="4"/>
+  </g>
+  <text x="48" y="129" fill="#4C6152" font-family="Iowan Old Style, Palatino Linotype, Georgia, serif" font-size="23" letter-spacing="1">TW</text>
+</svg>

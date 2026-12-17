@@ -1,0 +1,276 @@
+/*
+ * Tiny World brand layer for FoxNetSoft Bloom.
+ * The original Bloom stylesheet remains untouched; this file contains only project-specific overrides.
+ * No remote fonts, images, or generated assets are referenced.
+ */
+
+:root {
+  --tw-primary: #9BAEAC;
+  --tw-secondary: #788D79;
+  --tw-light-sage: #DCE3D5;
+  --tw-background: #F8F5ED;
+  --tw-accent: #D8C3A8;
+  --tw-text: #594E40;
+  --tw-dusty-rose: #C99C91;
+  --tw-dark-green: #4C6152;
+  --tw-white: #FFFFFF;
+}
+
+/* Keep the Tiny World identity stable even when the Bloom companion plugin has a preset selected. */
+html {
+  --bloom-primary: var(--tw-dark-green) !important;
+  --bloom-primary-hover: #3D4E42 !important;
+  --bloom-on-primary: var(--tw-white) !important;
+  --bloom-primary-soft: var(--tw-light-sage) !important;
+  --bloom-accent: var(--tw-accent) !important;
+  --bloom-on-accent: var(--tw-text) !important;
+  --bloom-gold-text: #735D42 !important;
+  --bloom-tint: var(--tw-light-sage) !important;
+  --bloom-tint-2: #EEF1E9 !important;
+  --bloom-bg: var(--tw-background) !important;
+  --bloom-surface: var(--tw-white) !important;
+  --bloom-surface-2: var(--tw-background) !important;
+  --bloom-surface-3: #EDE7DC !important;
+  --bloom-border: #D9D3C7 !important;
+  --bloom-border-strong: #AEB7AA !important;
+  --bloom-text: var(--tw-text) !important;
+  --bloom-text-muted: #6D665B !important;
+  --bloom-link: var(--tw-dark-green) !important;
+  --bloom-focus: var(--tw-dark-green) !important;
+  --bloom-band: var(--tw-light-sage) !important;
+  --bloom-on-band: var(--tw-text) !important;
+  --bloom-footer-bg: var(--tw-dark-green) !important;
+  --bloom-footer-text: var(--tw-white) !important;
+  --bloom-footer-muted: #DCE3D5 !important;
+  --bloom-footer-border: rgba(255, 255, 255, .2) !important;
+  --bloom-beam: rgba(255, 255, 255, .45) !important;
+  --bloom-shade: rgba(76, 97, 82, .08) !important;
+
+  --bloom-font: "Avenir Next", Avenir, "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  --bloom-font-heading: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Baskerville, Georgia, serif !important;
+  --bloom-heading-weight: 400 !important;
+  --bloom-heading-tracking: .012em !important;
+
+  --bloom-radius-sm: 5px !important;
+  --bloom-radius-md: 9px !important;
+  --bloom-radius-lg: 14px !important;
+  --bloom-arch: 180px 180px 10px 10px !important;
+  --bloom-arch-top: 180px 180px 0 0 !important;
+  --bloom-shadow-1: 0 10px 24px -18px rgba(76, 97, 82, .45) !important;
+  --bloom-shadow-2: 0 24px 48px -30px rgba(76, 97, 82, .48) !important;
+}
+
+body {
+  background-color: var(--tw-background);
+}
+
+::selection {
+  background: var(--tw-primary);
+  color: #28342C;
+}
+
+:focus-visible {
+  outline-color: var(--tw-dark-green);
+}
+
+/* Header foundation: a calm dark-sage strip over a clean, warm navigation surface. */
+.bloom-topbar {
+  background: var(--tw-dark-green);
+  color: var(--tw-white);
+  border-bottom-color: transparent;
+}
+
+.bloom-topbar a,
+.bloom-topbar select,
+.bloom-topbar .header-selectors-wrapper,
+.bloom-topbar .bloom-topbar__note {
+  color: var(--tw-white);
+}
+
+.bloom-topbar select {
+  border-color: rgba(255, 255, 255, .42);
+  background-color: transparent;
+}
+
+.bloom-mainbar,
+.header-menu {
+  background: rgba(255, 255, 255, .96);
+}
+
+.bloom-mainbar {
+  border-bottom: 1px solid var(--bloom-border);
+}
+
+.header-logo .tiny-world-logo {
+  display: inline-flex;
+  align-items: center;
+  max-width: min(100%, 290px);
+}
+
+.header-logo .tiny-world-logo img {
+  display: block;
+  width: min(100%, 290px);
+  height: auto;
+  max-height: 58px;
+}
+
+@media (max-width: 767px) {
+  .header-logo .tiny-world-logo {
+    max-width: 224px;
+  }
+
+  .header-logo .tiny-world-logo img {
+    width: min(100%, 224px);
+    max-height: 46px;
+  }
+}
+
+/* Restrained, accessible controls: dark sage carries white text; pale sage carries dark text. */
+.button-1,
+input[type="submit"],
+button.button-1 {
+  background: var(--tw-dark-green);
+  color: var(--tw-white);
+}
+
+.button-1:hover,
+input[type="submit"]:hover,
+button.button-1:hover {
+  background: #3D4E42;
+  color: var(--tw-white);
+}
+
+.button-2,
+input[type="button"],
+input[type="reset"],
+button.button-2 {
+  border-color: var(--tw-dark-green);
+  color: var(--tw-dark-green);
+}
+
+.button-2:hover,
+input[type="button"]:hover,
+input[type="reset"]:hover,
+button.button-2:hover {
+  border-color: var(--tw-dark-green);
+  background: var(--tw-light-sage);
+  color: #334138;
+}
+
+/* Product-card foundation for the future catalogue. Images remain native nopCommerce pictures. */
+.product-grid .item-grid,
+.related-products-grid .item-grid,
+.also-purchased-products-grid .item-grid,
+.cross-sells .item-grid,
+.recently-viewed-products-grid .item-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px 30px;
+}
+
+.product-item {
+  padding: 0;
+  background: transparent;
+}
+
+.product-item .picture {
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--bloom-border);
+  border-radius: var(--bloom-radius-md);
+  background: var(--tw-white);
+  box-shadow: none;
+}
+
+.product-item .picture > a,
+.product-item .picture .swiper-slide {
+  padding: 8%;
+}
+
+.product-item .picture img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  mix-blend-mode: normal;
+}
+
+.product-item .product-title {
+  font-size: 20px;
+}
+
+.product-item .product-title a:hover,
+.product-item .prices:has(.old-price) .actual-price {
+  color: var(--tw-dark-green);
+}
+
+.product-item .product-box-add-to-cart-button {
+  border-color: var(--tw-dark-green);
+  background: var(--tw-dark-green);
+  color: var(--tw-white);
+}
+
+.product-item .product-box-add-to-cart-button:hover {
+  border-color: #3D4E42;
+  background: #3D4E42;
+  color: var(--tw-white);
+}
+
+.product-item .add-to-wishlist-button {
+  border: 1px solid var(--bloom-border);
+  background: rgba(255, 255, 255, .94);
+}
+
+.bloom-badge--sale {
+  background: var(--tw-dusty-rose);
+  color: #332822;
+}
+
+.bloom-badge--new {
+  border-color: var(--tw-secondary);
+  color: var(--tw-dark-green);
+}
+
+@media (min-width: 480px) and (max-width: 1023px) {
+  .product-grid .item-grid,
+  .related-products-grid .item-grid,
+  .also-purchased-products-grid .item-grid,
+  .cross-sells .item-grid,
+  .recently-viewed-products-grid .item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 22px;
+  }
+}
+
+@media (max-width: 479px) {
+  .product-grid .item-grid,
+  .related-products-grid .item-grid,
+  .also-purchased-products-grid .item-grid,
+  .cross-sells .item-grid,
+  .recently-viewed-products-grid .item-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+}
+
+/* Dark-sage footer foundation; structural homepage work remains deferred to Phase 3. */
+.footer {
+  background: var(--tw-dark-green);
+  color: var(--tw-white);
+}
+
+.footer .newsletter {
+  color: var(--tw-text);
+}
+
+.footer a:focus-visible,
+.bloom-topbar a:focus-visible {
+  outline: 2px solid var(--tw-white);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-item .picture img {
+    transition: none;
+  }
+}

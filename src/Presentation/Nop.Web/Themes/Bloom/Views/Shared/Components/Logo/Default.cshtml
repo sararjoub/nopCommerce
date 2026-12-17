@@ -1,0 +1,11 @@
+@model LogoModel
+
+<a href="@Url.RouteUrl(NopRouteNames.General.HOMEPAGE)"
+   class="tiny-world-logo"
+   title="@Model.StoreName"
+   aria-label="@Model.StoreName — Small Things, Big Imagination.">
+    <img src="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-logo.svg")"
+         alt="@Model.StoreName — Small Things, Big Imagination."
+         width="560"
+         height="132" />
+</a>

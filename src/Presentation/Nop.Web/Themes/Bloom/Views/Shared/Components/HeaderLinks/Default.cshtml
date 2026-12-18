@@ -28,16 +28,19 @@
                 : webHelper.GetRawUrl(Context.Request);
 
             <li class="bloom-hl bloom-hl--account">
-                <a href="@Url.RouteUrl(NopRouteNames.General.LOGIN, new { returnUrl })" class="ico-login bloom-hl__btn">
-                    <span class="bloom-icon bloom-icon--user" aria-hidden="true"></span>
-                    <span class="bloom-hl__label">@T("Account.Login")</span>
-                </a>
-                @if (Model.RegistrationType != UserRegistrationType.Disabled)
-                {
+                <details class="tw-account-menu">
+                    <summary class="bloom-hl__btn">
+                        <span class="bloom-icon bloom-icon--user" aria-hidden="true"></span>
+                        <span class="bloom-hl__label">@T("Account.MyAccount")</span>
+                    </summary>
                     <div class="bloom-hl__menu">
-                        <a href="@Url.RouteUrl(NopRouteNames.Standard.REGISTER, new { returnUrl })" class="ico-register"><span class="bloom-icon bloom-icon--user" aria-hidden="true"></span>@T("Account.Register")</a>
+                        <a href="@Url.RouteUrl(NopRouteNames.General.LOGIN, new { returnUrl })" class="ico-login">@T("Account.Login")</a>
+                        @if (Model.RegistrationType != UserRegistrationType.Disabled)
+                        {
+                            <a href="@Url.RouteUrl(NopRouteNames.Standard.REGISTER, new { returnUrl })" class="ico-register">@T("Account.Register")</a>
+                        }
                     </div>
-                }
+                </details>
             </li>
         }
         @if (Model.AllowPrivateMessages)
@@ -113,3 +116,20 @@
         </script>
     }
 </div>
+@if (!Model.IsAuthenticated)
+{
+    <script asp-location="Footer">
+        (() => {
+            const account = document.querySelector('.tw-account-menu');
+            if (!account) return;
+            document.addEventListener('click', event => {
+                if (!account.contains(event.target)) account.open = false;
+            });
+            account.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || !account.open) return;
+                account.open = false;
+                account.querySelector('summary').focus();
+            });
+        })();
+    </script>
+}

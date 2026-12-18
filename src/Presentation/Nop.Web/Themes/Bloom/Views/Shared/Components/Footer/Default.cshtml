@@ -15,10 +15,12 @@
 
 @{
     //Bloom: theme texts are installed by the optional companion plugin; the English default is used without it (no log entry)
-    var bloomLanguageId = (await workContext.GetWorkingLanguageAsync()).Id;
+    var bloomLanguage = await workContext.GetWorkingLanguageAsync();
+    var bloomLanguageId = bloomLanguage.Id;
     var bloomPaymentsLabel = await localizationService.GetResourceAsync("Themes.Bloom.Footer.PaymentMethods", bloomLanguageId, false, "Payment methods we accept");
     var bloomDesignedBy = await localizationService.GetResourceAsync("Themes.Bloom.Footer.DesignedBy", bloomLanguageId, false, "Designed by");
-    var bloomNewsletterText = await localizationService.GetResourceAsync("Themes.Bloom.Footer.NewsletterText", bloomLanguageId, false, "New arrivals, routines and offers, about twice a month.");
+    var bloomNewsletterText = await localizationService.GetResourceAsync("TinyWorld.Newsletter.Description", bloomLanguageId, false,
+        bloomLanguage.Rtl ? "اشترك لتصلك رسائل بين الحين والآخر عن أحدث المنمنمات والمجموعات." : "Get occasional emails about new miniatures and collection updates.");
 
     //Bloom: "Hide theme developer" of the companion plugin, read by its setting key (no plugin types in the theme); shown when the plugin is missing
     var bloomStoreId = (await storeContext.GetCurrentStoreAsync()).Id;

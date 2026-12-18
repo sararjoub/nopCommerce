@@ -1,0 +1,8 @@
+@model SearchBoxModel
+
+@{
+    // Keep the storefront search available and leave category filtering to the search page.
+    Model.ShowSearchBox = true;
+    Model.ShowSearchBoxCategories = false;
+}
+@await Html.PartialAsync("~/Views/Shared/Components/SearchBox/Default.cshtml", Model)

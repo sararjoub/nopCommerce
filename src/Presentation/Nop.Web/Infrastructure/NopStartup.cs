@@ -18,6 +18,11 @@ public partial class NopStartup : INopStartup
     /// <param name="configuration">Configuration of the application</param>
     public virtual void ConfigureServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<TinyBot.TinyBotCatalog>();
+        services.AddScoped<TinyBot.TinyBotGemini>();
+        services.AddSingleton<TinyBot.TinyBotRequestBudget>();
+        services.AddHttpClient("TinyBotGemini", client => client.Timeout = TimeSpan.FromSeconds(25));
+
         //installation localization service
         services.AddScoped<IInstallationLocalizationService, InstallationLocalizationService>();
 

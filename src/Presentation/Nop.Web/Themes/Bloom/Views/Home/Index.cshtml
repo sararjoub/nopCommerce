@@ -1,8 +1,13 @@
 @using Nop.Services.Localization
 @using Nop.Core
+@using Nop.Core.Domain.Catalog
+@using Nop.Services.Catalog
+@using Nop.Services.Seo
 @inject ILocalizationService localizationService
 @inject IStoreContext storeContext
 @inject IWorkContext workContext
+@inject ICategoryService categoryService
+@inject IUrlRecordService urlRecordService
 
 @{
     Layout = "_ColumnsOne";
@@ -26,9 +31,20 @@
     //page class
     NopHtml.AppendPageCssClassParts("html-home-page");
 
-    var languageId = (await workContext.GetWorkingLanguageAsync()).Id;
+    var language = await workContext.GetWorkingLanguageAsync();
+    var languageId = language.Id;
     var collectionsTitle = await localizationService.GetResourceAsync("TinyWorld.Home.Collections.Title", languageId, false, "Explore Our Collections");
     var heroImageAlt = await localizationService.GetResourceAsync("TinyWorld.Home.Hero.ImageAlt", languageId, false, "Tiny World miniature living scene");
+    var heroTitle = await localizationService.GetResourceAsync("TinyWorld.Home.Hero.Headline", languageId, false, language.Rtl ? "اكتشف عالم المنمنمات" : "A World in Miniature");
+    var heroDescription = await localizationService.GetResourceAsync("TinyWorld.Home.Hero.Introduction", languageId, false, language.Rtl ? "أثاث وأطعمة وحدائق ومبانٍ مصغرة لتنسيق مشاهدك الخاصة." : "Miniature furniture, food, gardens and buildings for your own tiny scenes.");
+    var heroAction = await localizationService.GetResourceAsync("TinyWorld.Home.Hero.Browse", languageId, false, language.Rtl ? "تصفّح الأقسام" : "Browse Categories");
+    var sceneCategories = await categoryService.GetAllCategoriesAsync(storeId: (await storeContext.GetCurrentStoreAsync()).Id);
+    var sceneIdeas = new[]
+    {
+        (Key: "Room", Names: new[] { "Mini Furniture" }, Title: language.Rtl ? "غرفة دافئة" : "A cozy room", Description: language.Rtl ? "ابدأ بأريكة أو كرسي، وأضف طاولة صغيرة لتكوين زاوية معيشة." : "Start with a sofa or chair and add a little table to create a welcoming corner."),
+        (Key: "Garden", Names: new[] { "Mini Gardens" }, Title: language.Rtl ? "ركن حديقة" : "A garden nook", Description: language.Rtl ? "نسّق النباتات والقطع الصغيرة لتصنع حديقة مصغرة خاصة بك." : "Arrange plants and miniature accents to make a garden corner of your own."),
+        (Key: "Cafe", Names: new[] { "Mini Buildings", "Mini Food" }, Title: language.Rtl ? "مقهى مصغّر" : "A tiny café", Description: language.Rtl ? "اجمع المباني والأطعمة المصغرة لتكوين مشهد مقهى صغير." : "Pair miniature buildings with tiny treats for a café scene.")
+    };
 }
 <div class="page home-page">
     <div class="page-body">
@@ -40,9 +56,9 @@
                  width="1774"
                  height="887" />
             <div class="tw-hero__content">
-                <h1 id="tw-hero-title">@T("TinyWorld.Home.Hero.Title")</h1>
-                <p>@T("TinyWorld.Home.Hero.Description")</p>
-                <a class="button-1 tw-hero__cta" href="#tiny-world-collections">@T("TinyWorld.Home.Hero.Cta")</a>
+                <h1 id="tw-hero-title">@heroTitle</h1>
+                <p>@heroDescription</p>
+                <a class="button-1 tw-hero__cta" href="#tiny-world-collections">@heroAction <span aria-hidden="true">↓</span></a>
             </div>
         </section>
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeCategories })
@@ -50,6 +66,53 @@
             <h2 id="tw-collections-title" class="bloom-section-title">@collectionsTitle</h2>
             @await Component.InvokeAsync(typeof(HomepageCategoriesViewComponent))
         </section>
+        @if (sceneCategories.Any(category => sceneIdeas.Any(idea => idea.Names.Contains(category.Name, StringComparer.OrdinalIgnoreCase))))
+        {
+            <section class="tw-scene-ideas" aria-labelledby="tw-scene-ideas-title">
+                <div class="tw-scene-ideas__heading">
+                    <p class="tw-scene-ideas__eyebrow">@(language.Rtl ? "أفكار من تايني وورلد" : "The Tiny World Studio")</p>
+                    <h2 id="tw-scene-ideas-title">@(language.Rtl ? "أفكار لمشاهد صغيرة" : "Ideas for little scenes")</h2>
+                    <p>@(language.Rtl ? "اختر مشهدًا وابدأ بتنسيقه من أقسام المتجر." : "Choose a scene and find pieces to bring it together.")</p>
+                </div>
+                <div class="tw-scene-ideas__grid">
+                    @foreach (var idea in sceneIdeas)
+                    {
+                        var categories = sceneCategories.Where(category => idea.Names.Contains(category.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+                        if (categories.Count == 0)
+                            continue;
+
+                        <article class="tw-scene-card tw-scene-card--@idea.Key.ToLowerInvariant()">
+                            <div class="tw-scene-card__art" aria-hidden="true">
+                                <svg viewBox="0 0 96 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    @if (idea.Key == "Room")
+                                    {
+                                        <path d="M17 43V29q0-6 6-6h49q6 0 6 6v14M23 42V33h49v9M17 43h61v8H17zM23 51v5m49-5v5M30 23v10m34-10v10" />
+                                    }
+                                    else if (idea.Key == "Garden")
+                                    {
+                                        <path d="M33 40h30l-4 15H37zM48 40V17m0 12C36 29 31 23 29 16c11 0 18 5 19 13zm0-5C49 13 56 8 67 8c-2 9-9 15-19 16zM29 58h38" />
+                                    }
+                                    else
+                                    {
+                                        <path d="M21 25 29 13h38l8 12M24 25v30h48V25M21 25h54M22 26q4 8 9 0 5 8 10 0 5 8 10 0 5 8 10 0 5 8 13 0M33 55V38h13v17m8-17h11v10H54z" />
+                                    }
+                                </svg>
+                            </div>
+                            <h3>@idea.Title</h3>
+                            <p>@idea.Description</p>
+                            <div class="tw-scene-card__links">
+                                @foreach (var category in categories)
+                                {
+                                    var categoryName = await localizationService.GetLocalizedAsync(category, item => item.Name);
+                                    var categoryUrl = await NopUrl.RouteGenericUrlAsync<Category>(new { SeName = await urlRecordService.GetSeNameAsync(category) });
+                                    <a href="@categoryUrl">@categoryName <span aria-hidden="true">@(language.Rtl ? "←" : "→")</span></a>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
         @await Component.InvokeAsync(typeof(FilterLevelValueSearchViewComponent))
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeProducts })
         @await Component.InvokeAsync(typeof(HomepageProductsViewComponent))

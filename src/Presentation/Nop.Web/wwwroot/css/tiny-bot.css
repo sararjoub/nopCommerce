@@ -1,0 +1,88 @@
+.tw-bot {
+  --bot-forest: #344e41;
+  --bot-green: #588157;
+  --bot-sage: #a3b18a;
+  --bot-cream: #faf5ed;
+  --bot-beige: #dbc4ac;
+  --bot-wood: repeating-linear-gradient(8deg, #c39a72 0px, #d8b58d 2px, #e8cba5 5px, #d5ad83 8px, #dfbd96 12px);
+  position: fixed;
+  inset-block-end: 1.25rem;
+  inset-inline-end: 1.25rem;
+  z-index: 1100;
+  color: #28392f;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+  text-align: start;
+}
+.tw-bot [hidden] { display: none !important; }
+.tw-bot *, .tw-bot *::before, .tw-bot *::after { box-sizing: border-box; }
+.tw-bot button { cursor: pointer; font: inherit; }
+.tw-bot button:focus-visible, .tw-bot input:focus-visible, .tw-bot a:focus-visible {
+  outline: 3px solid var(--bot-green); outline-offset: 3px;
+}
+.tw-bot__launcher {
+  display: grid; place-items: center; width: 68px; height: 68px;
+  border: 3px solid transparent; border-radius: 50%;
+  background: linear-gradient(var(--bot-forest), var(--bot-forest)) padding-box, var(--bot-wood) border-box;
+  box-shadow: 0 4px 16px #344e4138; padding: 3px;
+}
+.tw-bot__launcher img, .tw-bot__header img { width: 100%; height: 100%; object-fit: contain; }
+.tw-bot__welcome {
+  position: absolute; inset-inline-end: 0; inset-block-end: 80px;
+  display: flex; align-items: flex-start; gap: 4px; width: max-content;
+  max-width: min(275px, calc(100vw - 2.5rem)); padding: 7px;
+  background: var(--bot-cream); border: 2px solid var(--bot-beige);
+  border-radius: 15px; box-shadow: 0 4px 16px #344e4138;
+}
+.tw-bot__welcome-open, .tw-bot__welcome-dismiss {
+  background: transparent; border: 0; color: var(--bot-forest);
+}
+.tw-bot__welcome-open { padding: 5px 7px; text-align: start; }
+.tw-bot__welcome-dismiss { padding: 2px 6px; font-size: 1.1rem; }
+.tw-bot__panel {
+  position: absolute; inset-inline-end: 0; inset-block-end: 80px;
+  width: min(390px, calc(100vw - 2.5rem)); height: min(580px, calc(100dvh - 115px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: linear-gradient(var(--bot-cream), var(--bot-cream)) padding-box, var(--bot-wood) border-box;
+  border: 4px solid transparent; border-radius: 20px;
+  box-shadow: 0 8px 30px #344e4138;
+}
+.tw-bot__header { display: flex; align-items: center; gap: 9px; padding: 12px; background: var(--bot-forest); color: white; border-block-end: 3px solid #b79570; }
+.tw-bot__header img { width: 46px; height: 46px; flex: 0 0 46px; border-radius: 50%; background: var(--bot-sage); }
+.tw-bot__heading { flex: 1; min-width: 0; }
+.tw-bot__heading strong, .tw-bot__heading span { display: block; }
+.tw-bot__heading strong { font-size: 1.05rem; }
+.tw-bot__heading span { font-size: .76rem; color: #e2e9d9; }
+.tw-bot__header button { background: transparent; border: 0; color: white; font-size: 1.4rem; padding: 4px 7px; }
+.tw-bot__messages { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; }
+.tw-bot__message { max-width: 92%; width: fit-content; padding: 9px 12px; margin-block: 6px; border-radius: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.tw-bot__message--assistant { background: #e9dfd1; }
+.tw-bot__source { display: block; margin-block-start: 4px; color: #4c6152; font-size: .7rem; }
+.tw-bot__message--user { background: var(--bot-green); color: white; margin-inline-start: auto; }
+.tw-bot__starters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px; }
+.tw-bot__starters button { border: 1px solid var(--bot-sage); border-radius: 20px; padding: 6px 10px; background: transparent; color: var(--bot-forest); font-size: .8rem; }
+.tw-bot__form { display: flex; gap: 7px; padding: 8px 12px 0; }
+.tw-bot__form input { flex: 1; min-width: 0; border: 1px solid var(--bot-beige); border-radius: 20px; background: white; padding: 9px 12px; color: #28392f; }
+.tw-bot__form button { width: 38px; border: 0; border-radius: 50%; background: var(--bot-forest); color: white; }
+.tw-bot__privacy { margin: 4px 14px 9px; font-size: .68rem; color: #594e40; }
+.tw-bot__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block: 8px; }
+.tw-bot__card { display: flex; flex-direction: column; gap: 3px; padding: 7px; border: 1px solid var(--bot-beige); border-radius: 12px; background: white; color: var(--bot-forest); text-decoration: none; font-size: .82rem; }
+.tw-bot__card a { color: inherit; text-decoration: none; }
+.tw-bot__card a:hover strong { text-decoration: underline; }
+.tw-bot__card-action, .tw-bot__link {
+  border: 1px solid var(--bot-sage); border-radius: 12px; padding: 5px 7px;
+  background: var(--bot-cream); color: var(--bot-forest); font-size: .76rem;
+}
+.tw-bot__card-action:disabled { opacity: .55; cursor: default; }
+.tw-bot__links { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.tw-bot__link { text-decoration: none; }
+.tw-bot__link:hover, .tw-bot__card-action:hover { background: #e5ebdc; }
+.tw-bot__card img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 8px; }
+.tw-bot__card small { color: #594e40; }
+.tw-bot__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 480px) {
+  .tw-bot { inset-block-end: .75rem; inset-inline-end: .75rem; }
+  .tw-bot__panel { width: calc(100vw - 1.5rem); height: min(580px, calc(100dvh - 98px)); inset-block-end: 72px; }
+  .tw-bot__launcher { width: 60px; height: 60px; }
+  .tw-bot__welcome { inset-block-end: 72px; max-width: calc(100vw - 1.5rem); }
+}

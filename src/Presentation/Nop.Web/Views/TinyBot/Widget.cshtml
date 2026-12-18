@@ -1,0 +1,33 @@
+@model Nop.Web.TinyBot.TinyBotWidgetModel
+@using System.Text.Json
+@removeTagHelper *, Nop.Web.Framework
+@{ Layout = null; }
+<link rel="stylesheet" href="~/css/tiny-bot.css" asp-append-version="true" />
+<div class="tw-bot" dir="@(Model.Rtl ? "rtl" : "ltr")"
+     data-chat-url="@Url.Action("Chat", "TinyBot")" data-strings="@JsonSerializer.Serialize(Model.Text)">
+    <form class="tw-bot__token" hidden>@Html.AntiForgeryToken()</form>
+    <div class="tw-bot__welcome" hidden>
+        <button type="button" class="tw-bot__welcome-open">@Model.Text["WelcomeHint"]</button>
+        <button type="button" class="tw-bot__welcome-dismiss" aria-label="@Model.Text["Dismiss"]">×</button>
+    </div>
+    <button type="button" class="tw-bot__launcher" aria-label="@Model.Text["Open"]" aria-expanded="false">
+        <img src="@Url.Content("~/images/tiny-bot.png")" alt="" />
+    </button>
+    <section class="tw-bot__panel" aria-label="@Model.Text["Title"]" hidden>
+        <header class="tw-bot__header">
+            <img src="@Url.Content("~/images/tiny-bot.png")" alt="" />
+            <div class="tw-bot__heading"><strong>@Model.Text["Title"]</strong><span>@Model.Text["Subtitle"]</span></div>
+            <button type="button" class="tw-bot__minimize" aria-label="@Model.Text["Minimize"]">−</button>
+            <button type="button" class="tw-bot__close" aria-label="@Model.Text["Close"]">×</button>
+        </header>
+        <div class="tw-bot__messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+        <div class="tw-bot__starters"></div>
+        <form class="tw-bot__form">
+            <label class="tw-bot__sr" for="tw-bot-input">@Model.Text["Placeholder"]</label>
+            <input id="tw-bot-input" type="text" dir="auto" maxlength="600" autocomplete="off" placeholder="@Model.Text["Placeholder"]" />
+            <button type="submit" aria-label="@Model.Text["Send"]">➤</button>
+        </form>
+        <p class="tw-bot__privacy">@Model.Text["Privacy"]</p>
+    </section>
+</div>
+<script src="~/js/tiny-bot.js" asp-append-version="true" defer></script>

@@ -39,5 +39,22 @@
             </div>
         </div>
     </div>
+    @* One menu serves the desktop navigation and the mobile drawer. *@
+    <div class="bloom-drawer" id="bloom-drawer" aria-label="@T("Menu")">
+        <div class="bloom-drawer__head">
+            <span class="bloom-drawer__title">@T("Menu")</span>
+            <button type="button" class="bloom-drawer__close">
+                <span class="bloom-icon bloom-icon--close" aria-hidden="true"></span>
+                <span class="bloom-sr">@T("Common.Close")</span>
+            </button>
+        </div>
+        <div class="header-menu">
+            <div class="bloom-container">
+                @await Component.InvokeAsync(typeof(MainMenuViewComponent))
+            </div>
+        </div>
+        <div class="bloom-drawer__extra"></div>
+    </div>
+    <div class="bloom-drawer-backdrop" hidden></div>
     @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HeaderAfter })
 </header>

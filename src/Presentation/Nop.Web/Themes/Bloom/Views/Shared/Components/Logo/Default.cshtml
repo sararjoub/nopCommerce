@@ -1,14 +1,18 @@
 @model LogoModel
+@using Nop.Core
+@inject IWorkContext workContext
+
+@{
+    var language = await workContext.GetWorkingLanguageAsync();
+}
 
 <a href="@Url.RouteUrl(NopRouteNames.General.HOMEPAGE)"
-   class="tiny-world-logo"
-   title="@Model.StoreName"
-   aria-label="@T("TinyWorld.Logo.Alt")">
-    <picture>
-        <source srcset="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-logo.png")" type="image/png" />
-        <img src="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-logo.svg")"
-             alt="@T("TinyWorld.Logo.Alt")"
-             width="2172"
-             height="724" />
-    </picture>
+   class="tiny-world-logo" title="@Model.StoreName" aria-label="@Model.StoreName">
+    <span class="tiny-world-logo__wordmark" dir="ltr"><em>Tiny</em> World
+        <svg class="tiny-world-logo__leaf" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M5 20c3-6 7-10 15-15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            <path d="M9 14C4 12 4 7 4 5c5 1 8 4 7 8M13 10c0-5 4-8 9-9 0 5-3 9-9 9" fill="currentColor" />
+        </svg>
+    </span>
+    <span class="tiny-world-logo__tagline">@(language.Rtl ? "أشياء صغيرة، خيال كبير." : "Small Things, Big Imagination.")</span>
 </a>

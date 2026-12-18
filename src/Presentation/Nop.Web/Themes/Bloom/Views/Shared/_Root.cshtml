@@ -1,10 +1,15 @@
 ﻿@using Nop.Core
 @using Nop.Services.Localization
 @using Nop.Services.Themes
+@using Nop.Web.Framework.Factories
+@using Nop.Web.TinyBot
 
 @inject IThemeContext themeContext
 @inject ILocalizationService localizationService
 @inject IWorkContext workContext
+@inject IConfiguration configuration
+@inject TinyBotGemini tinyBotGemini
+@inject IWidgetModelFactory widgetModelFactory
 
 @{
     Layout = "_Root.Head";
@@ -16,6 +21,7 @@
     //Bloom: theme texts are installed by the optional companion plugin; the English default is used without it (no log entry)
     var bloomLanguageId = (await workContext.GetWorkingLanguageAsync()).Id;
     var bloomBackToTop = await localizationService.GetResourceAsync("Themes.Bloom.BackToTop", bloomLanguageId, false, "Back to top");
+    var tinyBotEnabled = configuration.GetValue("TinyBot:Enabled", true) && await tinyBotGemini.IsConfiguredAsync();
 }
 @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.BodyStartHtmlTagAfter })
 @{ await Html.RenderPartialAsync("_Notifications"); }
@@ -24,23 +30,6 @@
     @await Component.InvokeAsync(typeof(AdminHeaderLinksViewComponent))
     <div class="bloom-header-wrap">
         @{ await Html.RenderPartialAsync("_Header"); }
-        @*Bloom: the navigation bar on desktop is the off-canvas drawer on mobile (one menu in the page)*@
-        <div class="bloom-drawer" id="bloom-drawer" aria-label="@T("Menu")">
-            <div class="bloom-drawer__head">
-                <span class="bloom-drawer__title">@T("Menu")</span>
-                <button type="button" class="bloom-drawer__close">
-                    <span class="bloom-icon bloom-icon--close" aria-hidden="true"></span>
-                    <span class="bloom-sr">@T("Common.Close")</span>
-                </button>
-            </div>
-            <div class="header-menu">
-                <div class="bloom-container">
-                    @await Component.InvokeAsync(typeof(MainMenuViewComponent))
-                </div>
-            </div>
-            <div class="bloom-drawer__extra"></div>
-        </div>
-        <div class="bloom-drawer-backdrop" hidden></div>
     </div>
     <main class="master-wrapper-content" id="main">
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.ContentBefore })
@@ -61,4 +50,18 @@
     <span class="bloom-sr">@bloomBackToTop</span>
 </button>
 @await Component.InvokeAsync(typeof(EuCookieLawViewComponent))
-@await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.BodyEndHtmlTagBefore })
+@if (tinyBotEnabled)
+{
+    @* Preserve all other widgets while keeping Asyntai available as a fallback. *@
+    var widgets = await widgetModelFactory.PrepareRenderWidgetModelAsync(PublicWidgetZones.BodyEndHtmlTagBefore);
+    foreach (var widget in widgets.Where(w => !((w.WidgetViewComponent.FullName ?? string.Empty)
+                 .StartsWith("Nop.Plugin.Widgets.Asyntai.", StringComparison.Ordinal))))
+    {
+        @await Component.InvokeAsync(widget.WidgetViewComponent, widget.WidgetViewComponentArguments)
+    }
+}
+else
+{
+    @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.BodyEndHtmlTagBefore })
+}
+@await Component.InvokeAsync(typeof(Nop.Web.Components.TinyBotViewComponent), new { enabled = tinyBotEnabled })

@@ -3,9 +3,12 @@
 <a href="@Url.RouteUrl(NopRouteNames.General.HOMEPAGE)"
    class="tiny-world-logo"
    title="@Model.StoreName"
-   aria-label="@Model.StoreName — Small Things, Big Imagination.">
-    <img src="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-logo.svg")"
-         alt="@Model.StoreName — Small Things, Big Imagination."
-         width="560"
-         height="132" />
+   aria-label="@T("TinyWorld.Logo.Alt")">
+    <picture>
+        <source srcset="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-logo.png")" type="image/png" />
+        <img src="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-logo.svg")"
+             alt="@T("TinyWorld.Logo.Alt")"
+             width="2172"
+             height="724" />
+    </picture>
 </a>

@@ -26,45 +26,36 @@
     //page class
     NopHtml.AppendPageCssClassParts("html-home-page");
 
-    //Bloom: English default without the companion plugin (no log entry)
-    var bloomCategoriesTitle = await localizationService.GetResourceAsync("Themes.Bloom.Home.Categories", (await workContext.GetWorkingLanguageAsync()).Id, false, "Shop by category");
+    var languageId = (await workContext.GetWorkingLanguageAsync()).Id;
+    var collectionsTitle = await localizationService.GetResourceAsync("TinyWorld.Home.Collections.Title", languageId, false, "Explore Our Collections");
+    var heroImageAlt = await localizationService.GetResourceAsync("TinyWorld.Home.Hero.ImageAlt", languageId, false, "Tiny World miniature living scene");
 }
 <div class="page home-page">
     <div class="page-body">
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageTop })
-        @*Bloom: hero slider zone (FoxNetSoft SliderManager or any slider widget)*@
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_hero" })
-        @*Bloom: the "HomepageText" topic is the intro (hidden by CSS when the topic is empty or unpublished); the arch shows
-          the plugin's hero picture (zone bloom_home_intro_media) or, when empty, the theme's line drawing*@
-        <div class="bloom-intro">
-            <div class="bloom-intro__text">
-                @await Component.InvokeAsync(typeof(TopicBlockViewComponent), new { systemName = "HomepageText" })
+        <section class="tw-hero" aria-labelledby="tw-hero-title">
+            <img class="tw-hero__image"
+                 src="@Url.Content("~/Themes/Bloom/Content/images/tiny-world-hero.png")"
+                 alt="@heroImageAlt"
+                 width="1774"
+                 height="887" />
+            <div class="tw-hero__content">
+                <h1 id="tw-hero-title">@T("TinyWorld.Home.Hero.Title")</h1>
+                <p>@T("TinyWorld.Home.Hero.Description")</p>
+                <a class="button-1 tw-hero__cta" href="#tiny-world-collections">@T("TinyWorld.Home.Hero.Cta")</a>
             </div>
-            <div class="bloom-intro__media" aria-hidden="true">
-                @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_intro_media" })
-            </div>
-        </div>
-        @*Bloom: promise row (companion plugin)*@
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_usp" })
+        </section>
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeCategories })
-        @*Bloom: a heading for the home categories (the default view has none); hidden by CSS when there are no categories*@
-        <div class="bloom-home-categories">
-            <h2 class="bloom-section-title">@bloomCategoriesTitle</h2>
+        <section id="tiny-world-collections" class="bloom-home-categories" aria-labelledby="tw-collections-title">
+            <h2 id="tw-collections-title" class="bloom-section-title">@collectionsTitle</h2>
             @await Component.InvokeAsync(typeof(HomepageCategoriesViewComponent))
-        </div>
+        </section>
         @await Component.InvokeAsync(typeof(FilterLevelValueSearchViewComponent))
-        @*Bloom: "Your routine in 3 steps" (companion plugin)*@
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_routine" })
         @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeProducts })
         @await Component.InvokeAsync(typeof(HomepageProductsViewComponent))
-        @*Bloom: bundle promo and promo tiles (companion plugin)*@
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_bundle" })
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_promo" })
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBeforeBestSellers })
-        @await Component.InvokeAsync(typeof(HomepageBestSellersViewComponent))
-        @*Bloom: brands strip (companion plugin) and a reserved zone for a skin quiz / routine finder plugin*@
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_brands" })
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_home_finder" })
-        @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = PublicWidgetZones.HomepageBottom })
+        <section class="tw-brand-intro" aria-labelledby="tw-brand-intro-title">
+            <h2 id="tw-brand-intro-title">@T("TinyWorld.Home.Brand.Title")</h2>
+            <p>@T("TinyWorld.Home.Brand.Description")</p>
+        </section>
     </div>
 </div>

@@ -23,6 +23,12 @@
     //Bloom: "Hide theme developer" of the companion plugin, read by its setting key (no plugin types in the theme); shown when the plugin is missing
     var bloomStoreId = (await storeContext.GetCurrentStoreAsync()).Id;
     var bloomHideThemeCredit = await settingService.GetSettingByKeyAsync("ThemeBloomSettings.HideThemeCredit", false, bloomStoreId, true);
+    var bloomShowPaymentIcons = await settingService.GetSettingByKeyAsync("ThemeBloomSettings.ShowPaymentIcons", false, bloomStoreId, true);
+    var bloomHasSocialLinks =
+        !string.IsNullOrWhiteSpace(await settingService.GetSettingByKeyAsync<string>("StoreInformationSettings.FacebookLink", storeId: bloomStoreId, loadSharedValueIfNotFound: true)) ||
+        !string.IsNullOrWhiteSpace(await settingService.GetSettingByKeyAsync<string>("StoreInformationSettings.XLink", storeId: bloomStoreId, loadSharedValueIfNotFound: true)) ||
+        !string.IsNullOrWhiteSpace(await settingService.GetSettingByKeyAsync<string>("StoreInformationSettings.YouTubeLink", storeId: bloomStoreId, loadSharedValueIfNotFound: true)) ||
+        !string.IsNullOrWhiteSpace(await settingService.GetSettingByKeyAsync<string>("StoreInformationSettings.InstagramLink", storeId: bloomStoreId, loadSharedValueIfNotFound: true));
 
     //Bloom: neutral text marks in Content/images/payments; replace the SVG files with the marks your payment provider allows
     var bloomThemeName = await themeContext.GetWorkingThemeNameAsync();
@@ -47,14 +53,17 @@
         <div class="bloom-footer-about">
             <div class="bloom-footer-about__name">@Model.StoreName</div>
             @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_footer_about", additionalData = Model })
-            <div class="footer-block follow-us">
-                <div class="social">
-                    <h2 class="title">
-                        @T("Footer.FollowUs")
-                    </h2>
-                    @await Component.InvokeAsync(typeof(SocialButtonsViewComponent))
+            @if (bloomHasSocialLinks)
+            {
+                <div class="footer-block follow-us">
+                    <div class="social">
+                        <h2 class="title">
+                            @T("Footer.FollowUs")
+                        </h2>
+                        @await Component.InvokeAsync(typeof(SocialButtonsViewComponent))
+                    </div>
                 </div>
-            </div>
+            }
         </div>
         @await Component.InvokeAsync(typeof(FooterMenuViewComponent))
     </section>
@@ -69,12 +78,15 @@
                 </span>
             }
         </div>
-        <ul class="bloom-payments" aria-label="@bloomPaymentsLabel">
-            @foreach (var (bloomPaymentFile, bloomPaymentName) in bloomPayments)
-            {
-                <li><img src="@(bloomPaymentsPath + bloomPaymentFile + ".svg")" alt="@bloomPaymentName" height="28" loading="lazy" /></li>
-            }
-        </ul>
+        @if (bloomShowPaymentIcons)
+        {
+            <ul class="bloom-payments" aria-label="@bloomPaymentsLabel">
+                @foreach (var (bloomPaymentFile, bloomPaymentName) in bloomPayments)
+                {
+                    <li><img src="@(bloomPaymentsPath + bloomPaymentFile + ".svg")" alt="@bloomPaymentName" height="28" loading="lazy" /></li>
+                }
+            </ul>
+        }
         <div class="footer-credits">
             @if (!Model.HidePoweredByNopCommerce)
             {

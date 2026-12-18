@@ -104,24 +104,223 @@ body {
 .header-logo .tiny-world-logo {
   display: inline-flex;
   align-items: center;
-  max-width: min(100%, 290px);
+  max-width: min(100%, 230px);
 }
 
+.header-logo .tiny-world-logo picture,
 .header-logo .tiny-world-logo img {
   display: block;
-  width: min(100%, 290px);
+  width: 100%;
   height: auto;
-  max-height: 58px;
+  max-height: none;
 }
 
 @media (max-width: 767px) {
   .header-logo .tiny-world-logo {
-    max-width: 224px;
+    max-width: 180px;
+  }
+}
+
+/* Homepage: extend Bloom's existing layout with the approved Tiny World assets. */
+.tw-hero {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--bloom-border);
+  border-radius: var(--bloom-radius-lg);
+  background: var(--tw-accent);
+  box-shadow: var(--bloom-shadow-2);
+  isolation: isolate;
+}
+
+.tw-hero__image,
+.tw-hero__content {
+  grid-area: 1 / 1;
+}
+
+.tw-hero__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1774 / 887;
+  object-fit: cover;
+}
+
+.tw-hero__content {
+  z-index: 1;
+  align-self: center;
+  width: min(44%, 570px);
+  margin: clamp(24px, 5vw, 72px);
+  padding: clamp(24px, 4vw, 52px);
+  border: 1px solid rgba(89, 78, 64, .18);
+  border-radius: var(--bloom-radius-md);
+  background: rgba(248, 245, 237, .93);
+  box-shadow: var(--bloom-shadow-2);
+  backdrop-filter: blur(4px);
+}
+
+.tw-hero__content h1 {
+  margin: 0 0 18px;
+  color: var(--tw-text);
+  font-family: var(--bloom-font-heading);
+  font-size: clamp(34px, 4vw, 62px);
+  font-weight: var(--bloom-heading-weight);
+  line-height: 1.03;
+}
+
+.tw-hero__content p {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--bloom-text-muted);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.7;
+}
+
+.tw-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 26px;
+  padding: 12px 25px;
+  border-radius: var(--bloom-radius-sm);
+  text-decoration: none;
+}
+
+[dir="rtl"] .tw-hero__content {
+  justify-self: end;
+  text-align: right;
+}
+
+.bloom-home-categories .home-page-category-grid .item-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(18px, 2.5vw, 34px);
+  overflow: visible;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.bloom-home-categories .home-page-category-grid .item-box {
+  min-width: 0;
+  overflow: hidden;
+  gap: 0;
+  border: 1px solid var(--bloom-border);
+  border-radius: var(--bloom-radius-lg);
+  background: var(--tw-white);
+  box-shadow: var(--bloom-shadow-1);
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+.bloom-home-categories .home-page-category-grid .item-box:hover {
+  transform: translateY(-5px);
+  border-color: var(--tw-primary);
+  box-shadow: var(--bloom-shadow-2);
+}
+
+.bloom-home-categories .home-page-category-grid .picture {
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+  background: #EEF1E9;
+}
+
+.bloom-home-categories .home-page-category-grid .picture img {
+  object-fit: cover;
+  padding: 0;
+  mix-blend-mode: normal;
+}
+
+.bloom-home-categories .home-page-category-grid .title {
+  width: 100%;
+  padding: 19px 16px 21px;
+  font-size: clamp(19px, 2vw, 24px);
+  line-height: 1.2;
+}
+
+.bloom-home-categories .home-page-category-grid .title a {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bloom-home-categories .home-page-category-grid .title a::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: var(--tw-dusty-rose);
+}
+
+.tw-brand-intro {
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: clamp(42px, 7vw, 84px) clamp(24px, 7vw, 86px);
+  border: 1px solid rgba(76, 97, 82, .14);
+  border-radius: var(--bloom-radius-lg);
+  background: var(--tw-light-sage);
+  text-align: center;
+}
+
+.tw-brand-intro h2 {
+  margin: 0 0 20px;
+  color: var(--tw-dark-green);
+  font-family: var(--bloom-font-heading);
+  font-size: clamp(30px, 4vw, 48px);
+  font-weight: var(--bloom-heading-weight);
+  line-height: 1.12;
+}
+
+.tw-brand-intro p {
+  max-width: 64ch;
+  margin: 0 auto;
+  color: var(--tw-text);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.8;
+}
+
+@media (max-width: 899px) {
+  .tw-hero__content {
+    width: min(54%, 500px);
+    margin: 24px;
+    padding: 28px;
   }
 
-  .header-logo .tiny-world-logo img {
-    width: min(100%, 224px);
-    max-height: 46px;
+  .bloom-home-categories .home-page-category-grid .item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .tw-hero {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tw-hero__image {
+    aspect-ratio: 1774 / 887;
+  }
+
+  .tw-hero__content,
+  [dir="rtl"] .tw-hero__content {
+    width: 100%;
+    margin: 0;
+    padding: 30px 22px 34px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: center;
+  }
+
+  .tw-hero__content p {
+    margin-inline: auto;
+  }
+
+  .bloom-home-categories .home-page-category-grid .item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+
+  .bloom-home-categories .home-page-category-grid .item-box {
+    flex: none;
   }
 }
 
@@ -253,7 +452,7 @@ button.button-2:hover {
   }
 }
 
-/* Dark-sage footer foundation; structural homepage work remains deferred to Phase 3. */
+/* Dark-sage footer foundation. */
 .footer {
   background: var(--tw-dark-green);
   color: var(--tw-white);

@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+using Microsoft.Extensions.Configuration;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
@@ -58,6 +59,8 @@ public class PayPalCommerceServiceManager
     #region Fields
 
     private readonly CurrencySettings _currencySettings;
+    private readonly IConfiguration _configuration;
+    private readonly PayPalCommerceSettings _paymentSettings;
     private readonly CustomerSettings _customerSettings;
     private readonly IAddressService _addressService;
     private readonly IAttributeParser<CheckoutAttribute, CheckoutAttributeValue> _checkoutAttributeParser;
@@ -131,9 +134,13 @@ public class PayPalCommerceServiceManager
         PayPalCommerceHttpClient httpClient,
         PayPalTokenService tokenService,
         ShippingSettings shippingSettings,
-        TaxSettings taxSettings)
+        TaxSettings taxSettings,
+        IConfiguration configuration,
+        PayPalCommerceSettings paymentSettings)
     {
         _currencySettings = currencySettings;
+        _configuration = configuration;
+        _paymentSettings = paymentSettings;
         _customerSettings = customerSettings;
         _addressService = addressService;
         _checkoutAttributeParser = checkoutAttributeParser;
@@ -219,7 +226,7 @@ public class PayPalCommerceServiceManager
     /// A task that represents the asynchronous operation
     /// The task result contains the amount value
     /// </returns>
-    private async Task<string> PrepareMessagesAmountAsync(ButtonPlacement placement, Customer customer, string currencyCode, int? productId)
+    private async Task<string> PrepareMessagesAmountAsync(ButtonPlacement placement, Customer customer, string currencyCode, decimal settlementRate, int? productId)
     {
         //cache result during HTTP request
         return await _shortTermCacheManager.GetAsync(async () =>
@@ -241,13 +248,36 @@ public class PayPalCommerceServiceManager
                 _ => (decimal?)null
             };
 
-            return amount is not null ? PrepareMoney(amount.Value, currencyCode).Value : null;
+            return amount is not null ? PrepareMoney(amount.Value * settlementRate, currencyCode).Value : null;
         }, new($"{PayPalCommerceDefaults.SystemName}.Messages.Amount-{productId ?? 0}"));
     }
 
     #endregion
 
     #region Orders
+
+    // Keep the store and its historical records in JOD. This fixed conversion only applies to Sandbox.
+    private async Task<(string Code, decimal Rate)> GetSandboxSettlementAsync(PayPalCommerceSettings settings)
+    {
+        var currency = await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId);
+        if (string.IsNullOrWhiteSpace(currency?.CurrencyCode))
+            throw new NopException("Primary store currency not set.");
+
+        var configured = _configuration["TinyWorldPayPal:SandboxUsdPerJod"];
+        if (!settings.UseSandbox || !string.Equals(currency.CurrencyCode, "JOD", StringComparison.OrdinalIgnoreCase)
+            || string.IsNullOrWhiteSpace(configured))
+            return (currency.CurrencyCode, 1m);
+
+        if (!decimal.TryParse(configured, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate) || rate <= 0m)
+            throw new NopException("The Sandbox exchange rate is invalid.");
+
+        return ("USD", rate);
+    }
+
+    private static bool MatchesSettlement(Money amount, decimal storeTotal, (string Code, decimal Rate) settlement)
+        => amount is not null && string.Equals(amount.CurrencyCode, settlement.Code, StringComparison.OrdinalIgnoreCase)
+            && ConvertMoney(amount) == ConvertMoney(PrepareMoney(storeTotal * settlement.Rate, settlement.Code));
+
 
     /// <summary>
     /// Prepare money object
@@ -287,9 +317,7 @@ public class PayPalCommerceServiceManager
     private async Task<CartDetails> PrepareCartDetailsAsync(ButtonPlacement placement, bool withShipping = true)
     {
         //get the primary store currency
-        var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-        if (string.IsNullOrEmpty(currencyCode))
-            throw new NopException("Primary store currency not set");
+        var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(_paymentSettings);
 
         //get customer shopping cart
         var customer = await _workContext.GetCurrentCustomerAsync();
@@ -309,6 +337,7 @@ public class PayPalCommerceServiceManager
         {
             Placement = placement,
             CurrencyCode = currencyCode,
+            SettlementRate = settlementRate,
             Customer = customer,
             Store = store,
             Cart = cart.ToList(),
@@ -487,6 +516,12 @@ public class PayPalCommerceServiceManager
             var ext = await _pictureService.GetFileExtensionFromMimeTypeAsync(picture?.MimeType);
             var (imageUrl, _) = ext != "webp" ? await _pictureService.GetPictureUrlAsync(picture) : default;
 
+            // PayPal validates the optional product URLs, but cannot use images from a local development store.
+            if (_paymentSettings.UseSandbox && Uri.TryCreate(imageUrl, UriKind.Absolute, out var imageUri) && imageUri.IsLoopback)
+                imageUrl = null;
+            if (_paymentSettings.UseSandbox && Uri.TryCreate(url, UriKind.Absolute, out var productUri) && productUri.IsLoopback)
+                url = null;
+
             var (itemSubTotal, itemDiscount, _, _) = await _shoppingCartService.GetSubTotalAsync(item, true);
             var unitPrice = itemSubTotal / item.Quantity;
             var (unitPriceExclTax, _) = await _taxService.GetProductPriceAsync(product, unitPrice, false, details.Customer);
@@ -502,7 +537,7 @@ public class PayPalCommerceServiceManager
                     : CategoryType.PHYSICAL_GOODS.ToString().ToUpperInvariant(),
                 Url = url,
                 ImageUrl = imageUrl,
-                UnitAmount = PrepareMoney(unitPriceExclTax, details.CurrencyCode)
+                UnitAmount = PrepareMoney(unitPriceExclTax * details.SettlementRate, details.CurrencyCode)
             };
         }).Where(item => item is not null).ToListAsync();
 
@@ -522,7 +557,7 @@ public class PayPalCommerceServiceManager
                     Name = CommonHelper.EnsureMaximumLength(attribute.Name, 127),
                     Description = CommonHelper.EnsureMaximumLength($"{attribute.Name} - {attributeValue.Name}", 127),
                     Quantity = 1.ToString(),
-                    UnitAmount = PrepareMoney(attributePriceExclTax, details.CurrencyCode)
+                    UnitAmount = PrepareMoney(attributePriceExclTax * details.SettlementRate, details.CurrencyCode)
                 });
             }
         }
@@ -560,14 +595,14 @@ public class PayPalCommerceServiceManager
             var (_, _, subTotal, _, _) = await _orderTotalCalculationService.GetShoppingCartSubTotalAsync(details.Cart, includingTax: false);
             total = subTotal;
         }
-        var orderTotal = PrepareMoney(total.Value, details.CurrencyCode);
+        var orderTotal = PrepareMoney(total.Value * details.SettlementRate, details.CurrencyCode);
 
         var (shippingTotal, _, _) = await _orderTotalCalculationService
             .GetShoppingCartShippingTotalAsync(details.Cart, includingTax: _taxSettings.ShippingPriceIncludesTax);
-        var orderShippingTotal = PrepareMoney(shippingTotal ?? decimal.Zero, details.CurrencyCode);
+        var orderShippingTotal = PrepareMoney((shippingTotal ?? decimal.Zero) * details.SettlementRate, details.CurrencyCode);
 
         var (taxTotal, _) = await _orderTotalCalculationService.GetTaxTotalAsync(details.Cart, usePaymentMethodAdditionalFee: false);
-        var orderTaxTotal = PrepareMoney(taxTotal, details.CurrencyCode);
+        var orderTaxTotal = PrepareMoney(taxTotal * details.SettlementRate, details.CurrencyCode);
 
         var itemAdjustment = decimal.Zero;
         var itemTotal = items.Sum(item => ConvertMoney(item.UnitAmount) * int.Parse(item.Quantity));
@@ -718,7 +753,7 @@ public class PayPalCommerceServiceManager
                 Type = option.IsPickupInStore
                     ? ShippingType.PICKUP.ToString().ToUpperInvariant()
                     : ShippingType.SHIPPING.ToString().ToUpperInvariant(),
-                Amount = PrepareMoney(rate, details.CurrencyCode)
+                Amount = PrepareMoney(rate * details.SettlementRate, details.CurrencyCode)
             };
         }
 
@@ -1230,9 +1265,7 @@ public class PayPalCommerceServiceManager
         return await HandleFunctionAsync(async () =>
         {
             //get the primary store currency
-            var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-            if (string.IsNullOrEmpty(currencyCode))
-                throw new NopException("Primary store currency not set");
+            var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(settings);
 
             //customer details
             var customer = await _workContext.GetCurrentCustomerAsync();
@@ -1302,7 +1335,7 @@ public class PayPalCommerceServiceManager
             }
 
             //Pay Later details
-            var amount = await PrepareMessagesAmountAsync(placement, customer, currencyCode, productId);
+            var amount = await PrepareMessagesAmountAsync(placement, customer, currencyCode, settlementRate, productId);
             var payLaterConfig = new
             {
                 cart = new MessageConfiguration(),
@@ -1341,12 +1374,10 @@ public class PayPalCommerceServiceManager
     {
         return await HandleFunctionAsync(async () =>
         {
-            var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-            if (string.IsNullOrEmpty(currencyCode))
-                throw new NopException("Primary store currency not set");
+            var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(settings);
 
             var customer = await _workContext.GetCurrentCustomerAsync();
-            var amount = await PrepareMessagesAmountAsync(placement, customer, currencyCode, null);
+            var amount = await PrepareMessagesAmountAsync(placement, customer, currencyCode, settlementRate, null);
 
             var payLaterConfig = new
             {
@@ -1814,9 +1845,7 @@ public class PayPalCommerceServiceManager
             if (!IsConfigured(settings))
                 throw new NopException("Plugin not configured");
 
-            var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-            if (string.IsNullOrEmpty(currencyCode))
-                throw new NopException("Primary store currency not set");
+            var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(settings);
 
             var customer = await _workContext.GetCurrentCustomerAsync();
             var store = await _storeContext.GetCurrentStoreAsync();
@@ -1869,6 +1898,7 @@ public class PayPalCommerceServiceManager
                 Store = store,
                 Cart = cart.ToList(),
                 CurrencyCode = currencyCode,
+                SettlementRate = settlementRate,
                 ShippingIsRequired = shippingIsRequired
             };
             var shipping = await PrepareUpdatedShippingAsync(details, order.Payer?.EmailAddress, selectedAddress, selectedOption);
@@ -1924,9 +1954,7 @@ public class PayPalCommerceServiceManager
             if (!IsConfigured(settings))
                 throw new NopException("Plugin not configured");
 
-            var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-            if (string.IsNullOrEmpty(currencyCode))
-                throw new NopException("Primary store currency not set");
+            var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(settings);
 
             var customer = await _workContext.GetCurrentCustomerAsync();
             var store = await _storeContext.GetCurrentStoreAsync();
@@ -1997,6 +2025,7 @@ public class PayPalCommerceServiceManager
                 Store = store,
                 Cart = cart.ToList(),
                 CurrencyCode = currencyCode,
+                SettlementRate = settlementRate,
                 IsPickup = pickupInStore,
                 PickupPoint = pickupPoint
             };
@@ -2145,9 +2174,9 @@ public class PayPalCommerceServiceManager
             //totals must match
             var (cartTotal, _, _, _, _, _) = await _orderTotalCalculationService
                 .GetShoppingCartTotalAsync(cart, usePaymentMethodAdditionalFee: false);
-            var difference = Math.Abs(ConvertMoney(unit.Amount) - Math.Round(cartTotal ?? decimal.Zero, 2));
-            if (difference > decimal.Zero)
-                throw new NopException($"Shopping cart total and approved order amount differ by {difference}");
+            var settlement = await GetSandboxSettlementAsync(settings);
+            if (cartTotal is null || !MatchesSettlement(unit.Amount, cartTotal.Value, settlement))
+                throw new NopException("Shopping cart total or currency does not match the approved PayPal order.");
 
             //prevent 2 orders being placed within an X seconds time frame
             if (_orderSettings.MinimumOrderPlacementInterval > 0)
@@ -2558,9 +2587,7 @@ public class PayPalCommerceServiceManager
             if (!IsConfigured(settings))
                 throw new NopException("Plugin not configured");
 
-            var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-            if (string.IsNullOrEmpty(currencyCode))
-                throw new NopException("Primary store currency not set");
+            var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(settings);
 
             if (string.IsNullOrEmpty(nopOrder.CaptureTransactionId))
                 throw new NopException("Capture ID not set");
@@ -2568,7 +2595,7 @@ public class PayPalCommerceServiceManager
             var request = new CreateRefundRequest
             {
                 CaptureId = nopOrder.CaptureTransactionId,
-                Amount = amount.HasValue ? PrepareMoney(amount.Value, currencyCode) : null
+                Amount = amount.HasValue ? PrepareMoney(amount.Value * settlementRate, currencyCode) : null
             };
             var refund = await _httpClient.RequestAsync<CreateRefundRequest, CreateRefundResponse>(request, settings);
 
@@ -2825,14 +2852,12 @@ public class PayPalCommerceServiceManager
             if (await _tokenService.GetByIdAsync(tokenId) is not PayPalToken token || token.CustomerId != paymentRequest.CustomerId)
                 throw new NopException("Payment token not found");
 
-            var currencyCode = (await _currencyService.GetCurrencyByIdAsync(_currencySettings.PrimaryStoreCurrencyId))?.CurrencyCode;
-            if (string.IsNullOrEmpty(currencyCode))
-                throw new NopException("Primary store currency not set");
+            var (currencyCode, settlementRate) = await GetSandboxSettlementAsync(settings);
 
             //prepare purchase unit
             var store = await _storeService.GetStoreByIdAsync(paymentRequest.StoreId);
             var orderGuid = paymentRequest.OrderGuid.ToString();
-            var money = PrepareMoney(paymentRequest.OrderTotal, currencyCode);
+            var money = PrepareMoney(paymentRequest.OrderTotal * settlementRate, currencyCode);
             var purchaseUnit = new PurchaseUnit
             {
                 CustomId = CommonHelper.EnsureMaximumLength(orderGuid, 127),
@@ -3024,7 +3049,17 @@ public class PayPalCommerceServiceManager
             var store = storeId > 0
                 ? await _storeService.GetStoreByIdAsync(storeId)
                 : await _storeContext.GetCurrentStoreAsync();
-            var webhookUrl = $"{store.Url.TrimEnd('/')}{_nopUrlHelper.RouteUrl(PayPalCommerceDefaults.Route.Webhook)}".ToLowerInvariant();
+            var callbackBase = store.Url;
+            var sandboxCallback = _configuration["TinyWorldPayPal:SandboxWebhookOrigin"];
+            if (settings.UseSandbox && !string.IsNullOrWhiteSpace(sandboxCallback))
+            {
+                if (!Uri.TryCreate(sandboxCallback, UriKind.Absolute, out var callback) || callback.Scheme != Uri.UriSchemeHttps
+                    || callback.IsLoopback || callback.AbsolutePath != "/" || !string.IsNullOrEmpty(callback.UserInfo)
+                    || !string.IsNullOrEmpty(callback.Query) || !string.IsNullOrEmpty(callback.Fragment))
+                    throw new NopException("The Sandbox webhook origin must be an external HTTPS origin.");
+                callbackBase = callback.GetLeftPart(UriPartial.Authority);
+            }
+            var webhookUrl = $"{callbackBase.TrimEnd('/')}{_nopUrlHelper.RouteUrl(PayPalCommerceDefaults.Route.Webhook)}".ToLowerInvariant();
 
             //check whether the webhook already exists
             var (webhook, _) = await GetWebhookAsync(settings, webhookUrl);
@@ -3197,6 +3232,7 @@ public class PayPalCommerceServiceManager
             });
 
             //authorization actions
+            var settlement = await GetSandboxSettlementAsync(settings);
             var authorization = webhookResource as Authorization;
             if (authorization is not null && Enum.TryParse<AuthorizationStatusType>(authorization.Status, true, out var authorizationStatus))
             {
@@ -3221,7 +3257,7 @@ public class PayPalCommerceServiceManager
                         if (!_orderProcessingService.CanMarkOrderAsAuthorized(nopOrder))
                             break;
 
-                        if (ConvertMoney(authorization.Amount) >= Math.Round(nopOrder.OrderTotal, 2))
+                        if (MatchesSettlement(authorization.Amount, nopOrder.OrderTotal, settlement))
                             await _orderProcessingService.MarkAsAuthorizedAsync(nopOrder);
 
                         break;
@@ -3265,7 +3301,7 @@ public class PayPalCommerceServiceManager
                         if (!_orderProcessingService.CanMarkOrderAsPaid(nopOrder))
                             break;
 
-                        if (ConvertMoney(capture.Amount) >= Math.Round(nopOrder.OrderTotal, 2))
+                        if (MatchesSettlement(capture.Amount, nopOrder.OrderTotal, settlement))
                             await _orderProcessingService.MarkOrderAsPaidAsync(nopOrder);
 
                         break;
@@ -3316,8 +3352,14 @@ public class PayPalCommerceServiceManager
                         if (refundIds.Contains(refund.Id))
                             break;
 
-                        if (!decimal.TryParse(refund.Amount?.Value, out var refundedAmount))
+                        if (refund.Amount is null || !string.Equals(refund.Amount.CurrencyCode, settlement.Code, StringComparison.OrdinalIgnoreCase))
                             break;
+                        var settlementRefund = ConvertMoney(refund.Amount);
+                        if (settlementRefund <= 0m)
+                            break;
+                        var refundedAmount = settlement.Rate == 1m ? settlementRefund :
+                            (MatchesSettlement(refund.Amount, nopOrder.OrderTotal, settlement) ? nopOrder.OrderTotal :
+                                Math.Round(settlementRefund / settlement.Rate, 3, MidpointRounding.AwayFromZero));
 
                         if (!_orderProcessingService.CanPartiallyRefundOffline(nopOrder, refundedAmount))
                             break;
@@ -3356,7 +3398,7 @@ public class PayPalCommerceServiceManager
                         nopOrder.CaptureTransactionId = orderCapture.Id;
                         nopOrder.CaptureTransactionResult = orderCapture.Status;
 
-                        if (ConvertMoney(orderCapture.Amount) >= Math.Round(nopOrder.OrderTotal, 2))
+                        if (MatchesSettlement(orderCapture.Amount, nopOrder.OrderTotal, settlement))
                             await _orderProcessingService.MarkOrderAsPaidAsync(nopOrder);
 
                         break;
@@ -3708,6 +3750,7 @@ public class PayPalCommerceServiceManager
         /// Gets or sets the primary store currency code
         /// </summary>
         public string CurrencyCode { get; set; }
+        public decimal SettlementRate { get; set; } = 1m;
 
         /// <summary>
         /// Gets or sets the customer's billing address

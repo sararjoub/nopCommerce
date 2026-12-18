@@ -1,4 +1,4 @@
-﻿@model FooterModel
+@model FooterModel
 
 @using Nop.Core
 @using Nop.Core.Domain.Tax
@@ -53,7 +53,9 @@
     </section>
     <section class="footer-upper">
         <div class="bloom-footer-about">
-            <div class="bloom-footer-about__name">@Model.StoreName</div>
+            <div class="bloom-footer-about__brand">
+                @await Component.InvokeAsync(typeof(LogoViewComponent))
+            </div>
             @await Component.InvokeAsync(typeof(WidgetViewComponent), new { widgetZone = "bloom_footer_about", additionalData = Model })
             @if (bloomHasSocialLinks)
             {

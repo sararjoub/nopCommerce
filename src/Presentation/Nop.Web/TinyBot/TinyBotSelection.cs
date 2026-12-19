@@ -17,20 +17,36 @@ public static class TinyBotSelection
         "cheapest", "least", "most", "expensive", "many", "number", "count", "quantity", "qty",
         "image", "images", "picture", "pictures", "photo", "photos", "it", "this", "that", "these",
         "first", "second", "third", "fourth", "to", "up", "at", "most", "than", "between", "from",
-        "jod", "dinar", "dinars", "add", "put", "save", "cart", "basket", "wishlist", "favorites",
+        "jod", "dinar", "dinars", "add", "put", "save", "cart", "basket", "wishlist", "favorites", "pieces", "piece", "units", "unit",
         "do", "does", "you", "sell", "store", "shop", "here", "list", "selling", "website", "site", "on", "our",
         "description", "details", "information", "about", "tell", "describe", "specifications", "specs",
         "في", "من", "عن", "على", "الي", "لي", "عندكم", "عندك", "هل", "ما", "ماذا", "شو", "كم", "ايش",
         "هي", "هو", "و", "او", "اعرض", "ارني", "وريني", "ابحث", "عايز", "اريد", "ممكن", "رجاء",
         "عدد", "كمية", "ارخص", "الارخص", "اغلي", "الاغلي", "كلهم", "كلها", "الكل", "جميع", "كلاهما", "الاثنين",
-        "سعر", "اسعار", "الاسعار", "اسعاركم", "بكم", "نطاق", "ميزانيه", "بميزانيه", "ميزانيتي", "بميزانيتي",
+        "سعر", "سعره", "سعرها", "اسعار", "الاسعار", "اسعاركم", "بكم", "نطاق", "ميزانيه", "بميزانيه", "ميزانيتي", "بميزانيتي",
         "اقل", "باقل", "اكتر", "اكثر", "تحت", "حتى", "بحدود", "عندي", "معي", "حد", "اقصي",
         "المتوفره", "المتاحه", "الموجوده", "متوفره", "متاحه", "المتوفر", "المتاح", "الموجود",
         "موجوده", "موجود", "بالموقع", "الموقع", "بالمتجر", "المتجر", "يلي", "اللي", "بتبيعوا", "بتبيعو", "عنا",
         "وصف", "تفاصيل", "معلومات", "احكيلي", "خبرني", "مواصفات", "واغلي", "وارخص", "ورابط", "الرابط", "رابط",
         "دينار", "دنانير", "دينا", "د", "ا", "اضف", "ضيف", "اضيف", "اضافه", "ضيفلي", "حط", "حطلي", "احفظ", "للسله",
-        "السله", "المفضله", "للمفضله", "قائمه", "الرغبات", "المنتج", "منتج", "منتجات", "المنتجات"
+        "السله", "المفضله", "للمفضله", "قائمه", "الرغبات", "قطع", "حبات", "السابق", "اول", "الاولى", "الاول", "الثاني", "الثانيه", "الثالث", "الثالثه", "الرابع", "الرابعه", "المنتج", "منتج", "منتجات", "المنتجات"
     };
+
+    private const string AddVerb = "add|put|save|اضف|اضيف|اضيفلي|ضيف|ضيفلي|اضافه|حط|حطلي|احفظ|خلي|سجل";
+    private const string CartDestination = @"(?:(?:shopping )?(?:cart|basket)|(?:للسله|ل?سله(?: (?:الشراء|التسوق|المشتريات|مشترياتي))?|السله|سلتي))";
+    private const string WishlistDestination = @"(?:wish ?list|favou?rites?|(?:قايم(?:تي|ه) )?(?:مفضلتي|المفضله|مفضله|الرغبات)|للمفضله)";
+    private const string ActionFiller = @"(?:please|now|for me|for later|(?:to|in|into|on)(?: my| the)?|(?:قم|قومي|اريد|بدي|عايز|عاوزه|ممكن|لو سمحت|من فضلك|ان تقوم|انك|ان|لي|الان|هلا|هسه|الى|الي|في|علي|على))";
+    private const string ActionPrefix = @"(?:(?:" + ActionFiller + @"|can you|could you|would you|i want you to)\s+)*";
+    private const string ActionCommand = @"^" + ActionPrefix + @"(?:" + AddVerb + @"|ب(?:اضافه|اضف)|(?:اضف|ضيف|حط)ها?)\b";
+    private const string ActionDestination = @"\b(?:" + CartDestination + "|" + WishlistDestination + @")\b";
+
+    private static string ActionTarget(string question)
+    {
+        var target = Regex.Replace(question, ActionCommand, string.Empty);
+        target = Regex.Replace(target, ActionDestination, " ");
+        target = Regex.Replace(target, @"\b" + ActionFiller + @"\b", " ");
+        return target.Trim();
+    }
 
     private static Dictionary<string, string> BuildConcepts()
     {
@@ -94,8 +110,8 @@ public static class TinyBotSelection
             if (Concepts.TryGetValue(rest, out concept)) return concept;
             if (rest.StartsWith("ال", StringComparison.Ordinal) && Concepts.TryGetValue(rest[2..], out concept)) return concept;
         }
-        if (word.StartsWith("ال", StringComparison.Ordinal) && word.Length > 3 &&
-            Concepts.TryGetValue(word[2..], out concept)) return concept;
+        if (word.StartsWith("ال", StringComparison.Ordinal) && word.Length > 3)
+            return Concepts.GetValueOrDefault(word[2..], word[2..]);
         return word;
     }
 
@@ -202,7 +218,15 @@ public static class TinyBotSelection
     {
         string Say(string en, string ar) => rtl ? ar : en;
         var q = Fold(question);
-        var terms = Terms(question);
+        var clean = Regex.Replace(q, @"[^\p{L}\p{N}]+", " ").Trim();
+        var add = Regex.IsMatch(clean, ActionCommand);
+        var wishlist = Regex.IsMatch(clean, @"\b" + WishlistDestination + @"\b");
+        var cart = Regex.IsMatch(clean, @"\b" + CartDestination + @"\b");
+        var how = Has(q, "how", "can i", "could i", "كيف", "كيفيه", "هل يمكنني", "هل استطيع", "هل اقدر");
+        var negated = Has(q, "do not", "don't", "dont", "لا", "ما تضيف", "ما تضف", "without", "بدون");
+        var action = add && !how && !negated && wishlist != cart ? (wishlist ? "wishlist" : "cart") : null;
+        var target = action != null ? ActionTarget(clean) : question;
+        var terms = Terms(target);
         var recent = (recentIds ?? []).Distinct().Take(4)
             .Select(id => catalog.Products.FirstOrDefault(p => p.Id == id)).Where(p => p != null).ToArray();
         var categoryMatches = catalog.Categories.Where(c => c.Aliases.Append(c.Name).Any(a =>
@@ -211,7 +235,7 @@ public static class TinyBotSelection
             return nameTerms.Count > 0 && nameTerms.All(terms.Contains);
         })).ToArray();
         var categoryTerms = categoryMatches.SelectMany(c => c.Aliases.Append(c.Name)).SelectMany(Terms).ToHashSet();
-        var specific = terms.Where(t => !categoryTerms.Contains(t)).ToHashSet();
+        var specific = action != null ? terms : terms.Where(t => !categoryTerms.Contains(t)).ToHashSet();
         var pool = categoryMatches.Length == 0 ? catalog.Products :
             catalog.Products.Where(p => p.CategoryIds.Intersect(categoryMatches.Select(c => c.Id)).Any()).ToArray();
         var ranked = pool.Select(p => (Product: p, Score: p.Aliases.Append(p.Name)
@@ -223,19 +247,15 @@ public static class TinyBotSelection
             Has(q, "second", "الثاني", "الثانيه") ? 1 :
             Has(q, "third", "الثالث", "الثالثه") ? 2 :
             Has(q, "fourth", "الرابع", "الرابعه") ? 3 : -1;
-        var refers = ordinal >= 0 || Has(q, "this", "that", "it", "these", "them", "هذا", "هذه", "هاي", "هدا", "منهم", "منها");
-        var add = Has(q, "add", "put", "save", "اضف", "ضيف", "اضيف", "اضافه", "ضيفلي", "حط", "حطلي", "احفظ", "سجل");
-        var wishlist = Has(q, "wishlist", "favorites", "favourites", "المفضله", "للمفضله", "قائمه الرغبات");
-        var cart = Has(q, "cart", "basket", "السله", "للسله");
-        var how = Has(q, "how", "can i", "could i", "كيف", "كيفيه", "هل يمكنني", "هل استطيع", "هل اقدر");
-        var negated = Has(q, "do not", "don't", "dont", "لا", "ما تضيف", "ما تضف");
-        var action = add && !how && !negated ? (wishlist ? "wishlist" : cart ? "cart" : null) : null;
+        var refers = ordinal >= 0 || Has(q, "this", "that", "it", "these", "them", "هذا", "هذه", "هاي", "هدا", "منهم", "منها") ||
+            Has(q, "اضفه", "ضيفه", "ضيفها", "اضفها", "حطه", "حطها");
+
         var links = Has(q, "link", "links", "url", "رابط", "الرابط", "روابط", "الروابط");
         var images = Has(q, "image", "images", "picture", "pictures", "photo", "photos", "صوره", "الصوره", "صور", "الصور");
         var cheapest = Has(q, "cheapest", "least expensive", "lowest priced", "ارخص", "الارخص", "وارخص", "اقل سعر");
         var expensive = Has(q, "most expensive", "highest priced", "اغلى", "الاغلى", "واغلى", "اعلى سعر");
         var price = cheapest || expensive || Has(q, "price", "prices", "cost", "how much", "range",
-            "سعر", "اسعار", "الاسعار", "اسعاركم", "بكم", "نطاق", "تكلفه");
+            "سعر", "سعره", "سعرها", "اسعار", "الاسعار", "اسعاركم", "بكم", "نطاق", "تكلفه");
         var stock = Has(q, "available", "availability", "stock", "available now", "متوفر", "متوفره", "متاح", "متاحه", "مخزون");
         var details = Has(q, "description", "details", "information about", "tell me about", "describe", "specifications",
             "وصف", "تفاصيل", "معلومات", "احكيلي عن", "خبرني عن", "مواصفات");
@@ -250,10 +270,15 @@ public static class TinyBotSelection
             return new TinyBotReply(Say("Continue to checkout to complete your order.", "تابع إلى صفحة إتمام الطلب لإكمال طلبك."), Action: "checkout");
         if (!add && Has(q, "log in", "login", "sign in", "تسجيل الدخول", "سجل الدخول"))
             return new TinyBotReply(Say("You can sign in or create an account here.", "يمكنك تسجيل الدخول أو إنشاء حساب من هنا."), Action: "account");
+        if (add && !how && !negated && cart == wishlist)
+            return new TinyBotReply(Say("Should I add the product to your cart or wishlist?",
+                "هل تريد إضافة المنتج للسلة أم للمفضلة؟"));
+
         if (!add && (cart || wishlist) && !how && !price && !budget && !refers && ranked.Length == 0)
             return new TinyBotReply(wishlist ? Say("Open your wishlist here.", "افتح قائمة المفضلة من هنا.") :
                 Say("Open your shopping cart here.", "افتح سلة التسوق من هنا."), Action: wishlist ? "wishlistPage" : "cartPage");
-        if ((how || negated) && (cart || wishlist) && add)
+        if ((how || negated) && (cart || wishlist) &&
+            Regex.IsMatch(clean, @"\b(?:" + AddVerb + @")\b"))
             return new TinyBotReply(Say("Open a product or use its button here to add it.", "افتح المنتج أو استخدم الزر الموجود على بطاقته لإضافته."),
                 (recent.Length > 0 ? recent : ranked).Take(4).Select(p => p.Id).ToArray());
 
@@ -263,11 +288,14 @@ public static class TinyBotSelection
             .Any(a => specific.All(Terms(a).Contains))).ToArray();
         var candidates = fullMatches.Length > 0 ? fullMatches : ranked;
         if (ordinal >= 0 && ordinal < recent.Length) candidates = [recent[ordinal]];
-        else if ((refers || links || images || action != null) && candidates.Length == 0 && recent.Length > 0)
+        else if (candidates.Length == 0 && recent.Length > 0 &&
+                 (specific.Count == 0 && (refers || links || images || stock || price || details) || refers && action == null))
             candidates = recent;
         if (action != null)
         {
-            var quantityMatch = Regex.Match(q, @"(?:quantity|qty|عدد|قطع|add|اضف|ضيف|حط)\s+(\d+)(?:\s|$)");
+            var quantityMatch = Regex.Match(target, @"(?:^|\b(?:quantity|qty|عدد)\s+)(\d+)(?=\s|$)");
+            if (!quantityMatch.Success)
+                quantityMatch = Regex.Match(target, @"\b(\d+)\s+(?:pieces?|units?|قطع|حبات)\b");
             var quantity = 1;
             if (quantityMatch.Success && (!int.TryParse(quantityMatch.Groups[1].Value, out quantity) || quantity < 1 || quantity > 99))
                 return new TinyBotReply(Say("Please specify a quantity from 1 to 99.", "يرجى تحديد كمية من ١ إلى ٩٩."));
@@ -278,17 +306,20 @@ public static class TinyBotSelection
             var namedMultiple = candidates.Length is > 1 and <= 4 && specific.Count > 1 && conjunction && !alternative &&
                 specific.All(term => candidates.Count(p => p.Aliases.Append(p.Name).Any(a => Terms(a).Contains(term))) == 1);
             var referencedMultiple = all && (refers || Has(q, "both", "كلاهما", "الاثنين", "كلهم", "كلها")) &&
-                ranked.Length == 0 && recent.Length > 1;
+                specific.Count == 0 && ranked.Length == 0 && recent.Length is > 1 and <= 4;
             if (quantity == 1 && (namedMultiple || referencedMultiple))
                 return new TinyBotReply(Say("I’ll use the store actions for these products.", "سأستخدم إجراءات المتجر لهذه المنتجات."),
-                    candidates.Select(p => p.Id).ToArray(), Action: action);
+                    (referencedMultiple ? recent : candidates).Select(p => p.Id).ToArray(), Action: action);
 
-            var isReference = ordinal >= 0 ? ordinal < recent.Length :
-                refers && ranked.Length == 0 && recent.Length == 1;
-            var exactName = candidates.Length == 1 && specific.Count > 0 &&
-                candidates[0].Aliases.Append(candidates[0].Name).Any(a => specific.All(Terms(a).Contains));
+            var isReference = ordinal >= 0 ? specific.Count == 0 && ordinal < recent.Length :
+                refers && specific.Count == 0 && recent.Length == 1;
+            var exactName = ordinal < 0 && fullMatches.Length == 1 && candidates.Length == 1;
+            if (!quantityMatch.Success && candidates.Length == 1 && (exactName || isReference))
+                quantity = Math.Max(1, candidates[0].MinimumQuantity);
             if (candidates.Length != 1 || (!isReference && !exactName))
-                return new TinyBotReply(Say("Which product should I add? Choose a product card below.", "أي منتج تريد إضافته؟ اختر المنتج من البطاقات أدناه."),
+                return new TinyBotReply(candidates.Length == 0
+                    ? Say("I couldn’t find that product. Please enter its name as listed in the store.", "لم أجد هذا المنتج. اكتب اسمه كما يظهر في المتجر.")
+                    : Say("Which product should I add? Choose a product card below.", "أي منتج تريد إضافته؟ اختر المنتج من البطاقات أدناه."),
                     candidates.Take(4).Select(p => p.Id).ToArray());
             return new TinyBotReply(Say("I’ll use the product’s store action.", "سأستخدم إجراء المتجر الخاص بهذا المنتج."),
                 [candidates[0].Id], Action: action, Quantity: quantity);
@@ -315,6 +346,16 @@ public static class TinyBotSelection
                 (!min.HasValue || p.PriceJod.Value >= min.Value) &&
                 (!max.HasValue || (strictMax ? p.PriceJod.Value < max.Value : p.PriceJod.Value <= max.Value)) &&
                 p.Availability != "outofstock").ToArray();
+
+        if (relevant.Length == 1 && stock && price && !budget && !cheapest && !expensive)
+        {
+            var product = relevant[0];
+            var availability = Availability(product, rtl);
+            var listedPrice = product.PriceJod is decimal jod
+                ? Say($"The listed price is {Format(jod)} JOD.", $"السعر المعروض هو {Format(jod)} د.أ.")
+                : Say("The store does not list a price.", "السعر غير معروض في المتجر.");
+            return new TinyBotReply($"{availability} {listedPrice}", [product.Id]);
+        }
 
         if (price && !budget)
         {
@@ -353,13 +394,8 @@ public static class TinyBotSelection
             var product = relevant[0];
             var message = details && !string.IsNullOrWhiteSpace(product.Description)
                 ? Shorten(product.Description, 850)
-                : product.Availability switch
-                {
-                    "outofstock" => Say("This product is out of stock.", "هذا المنتج غير متوفر حاليًا."),
-                    "backorder" => Say("This product can be placed on backorder.", "هذا المنتج متاح بالطلب المؤجل."),
-                    "preorder" => Say("This product is available for pre-order.", "هذا المنتج متاح للطلب المسبق."),
-                    _ => Say("This product is available. Open its card for the store listing.", "هذا المنتج متاح. افتح بطاقته للاطلاع على صفحة المنتج.")
-                };
+                : stock ? Availability(product, rtl)
+                : Say("The store does not list a description for this product.", "لا يوجد وصف منشور لهذا المنتج في المتجر.");
             return new TinyBotReply(message, [product.Id]);
         }
         if (!budget && !price && !links && !images && !stock && !browse && ranked.Length > 0 &&
@@ -384,6 +420,53 @@ public static class TinyBotSelection
 
         return null;
     }
+
+    public static TinyBotReply CatalogFallback(TinyBotCatalogSnapshot catalog, string question, int[] recentIds, bool rtl)
+    {
+        var terms = Terms(question);
+        var matches = catalog.Products.Select(p => (Product: p,
+                Score: p.Aliases.Append(p.Name).Max(a => Terms(a).Count(terms.Contains))))
+            .Where(match => match.Score > 0).OrderByDescending(match => match.Score).ToArray();
+        var matched = matches.Length == 0
+            ? []
+            : matches.Where(match => match.Score == matches[0].Score).Select(match => match.Product).ToArray();
+        if (matched.Length == 0 && recentIds?.Length == 1 &&
+            Has(Fold(question), "it", "this", "its", "هذا", "هذه", "منه", "منها"))
+            matched = catalog.Products.Where(p => p.Id == recentIds[0]).ToArray();
+
+        if (matched.Length == 0)
+        {
+            var topicMatches = catalog.Topics.Select(t => (Topic: t,
+                    Score: Terms(t.Title).Count(terms.Contains)))
+                .Where(t => t.Score > 0).OrderByDescending(t => t.Score).Take(2).ToArray();
+            return topicMatches.Length > 0 && (topicMatches.Length == 1 || topicMatches[0].Score > topicMatches[1].Score)
+                ? new TinyBotReply(Shorten(topicMatches[0].Topic.Body, 850))
+                : null;
+        }
+        if (matched.Length > 1)
+            return new TinyBotReply(rtl ? "أي منتج من هذه المنتجات تقصد؟" : "Which of these products do you mean?",
+                matched.Take(4).Select(p => p.Id).ToArray());
+
+        var product = matched[0];
+        var nameTerms = product.Aliases.Append(product.Name).SelectMany(Terms).ToHashSet();
+        var detailTerms = terms.Except(nameTerms).ToHashSet();
+        var excerpts = Regex.Split(product.Description ?? string.Empty, @"(?<=[.!?؟])\s+|[\r\n]+")
+            .Where(sentence => Terms(sentence).Overlaps(detailTerms)).Take(3).ToArray();
+        var message = excerpts.Length > 0
+            ? (rtl ? "بحسب الوصف المنشور للمنتج:" : "From the published product description:") + "\n" +
+              Shorten(string.Join(" ", excerpts), 750)
+            : rtl ? "ما لقيت هالتفصيل في بيانات المنتج المنشورة. تقدر تفتح صفحة المنتج من البطاقة."
+                : "I couldn’t confirm that detail from the information published for this product. You can open its listing below.";
+        return new TinyBotReply(message, [product.Id]);
+    }
+
+    private static string Availability(TinyBotCard product, bool rtl) => product.Availability switch
+    {
+        "outofstock" => rtl ? "هذا المنتج غير متوفر حاليًا." : "This product is out of stock.",
+        "backorder" => rtl ? "هذا المنتج متاح بالطلب المؤجل." : "This product can be placed on backorder.",
+        "preorder" => rtl ? "هذا المنتج متاح للطلب المسبق." : "This product is available for pre-order.",
+        _ => rtl ? "هذا المنتج متاح." : "This product is available."
+    };
 
     private static string Format(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 

@@ -85,7 +85,9 @@
         });
         if (!response.ok) throw new Error('store action');
         const data = await response.json();
-        if (data.success === true) {
+        const listUrl = localUrl(type === 'cart' ? item.cartPageUrl : item.wishlistPageUrl);
+        const redirect = localUrl(data.redirect);
+        if (data.success === true || (redirect && redirect === listUrl)) {
           refreshStoreCounters(data);
           message('assistant', item.name + ' · ' + (type === 'cart' ? labels.AddedCart : labels.AddedWishlist), rtl);
           links(type === 'cart'
@@ -93,8 +95,8 @@
             : [{ label: labels.WishlistPage, url: item.wishlistPageUrl }], rtl);
           return true;
         } else {
-          message('assistant', data.redirect ? labels.ActionUncertain : labels.ActionFailed);
-          links([{ label: labels.Continue, url: data.redirect || item.url }], rtl);
+          message('assistant', labels.ActionFailed, rtl);
+          links([{ label: labels.Continue, url: redirect || item.url }], rtl);
           return false;
         }
       } catch (_) {
@@ -236,7 +238,6 @@
           const source = document.createElement('small');
           source.className = 'tw-bot__source';
           source.textContent = data.source === 'gemini' ? labels.AiSuggestion : labels.StoreSuggestion;
-          if (data.source === 'fallback' && data.providerStatus) source.textContent += ' · ' + data.providerStatus;
           answer.append(source);
         }
         links(data.links, data.rtl);
@@ -247,7 +248,7 @@
         if (data.action && Array.isArray(data.cards)) {
           for (const [index, item] of data.cards.entries()) {
             if (!await storeAction(item, data.action, null, data.rtl)) {
-              if (index < data.cards.length - 1) message('assistant', labels.ActionsStopped);
+              if (index < data.cards.length - 1) message('assistant', labels.ActionsStopped, data.rtl);
               break;
             }
           }

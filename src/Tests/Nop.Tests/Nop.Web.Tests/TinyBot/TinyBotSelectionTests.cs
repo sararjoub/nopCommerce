@@ -177,6 +177,49 @@ public class TinyBotSelectionTests
         Assert.That(reply.ProductIds, Is.EqualTo(new[] { 1 }));
     }
 
+    [TestCase("قم باضافة البيتزا المصغرة الى سلة الشراء الان", "cart", 64)]
+    [TestCase("اريد ان تقوم باضافه برغر مصغر الى قائمتي المفضله", "wishlist", 65)]
+    [TestCase("Could you please save the Mini Burger to my favourites now?", "wishlist", 65)]
+    public void NaturalLanguageShoppingCommandsUseTheExactProduct(string question, string action, int productId)
+    {
+        var catalog = Catalog();
+        catalog = catalog with
+        {
+            Products = [.. catalog.Products,
+                new(64, "Mini Pizza", "2.5 JOD", 2.5m, null, "/pizza", "available",
+                    [20], ["Mini Pizza", "بيتزا مصغرة"], "", true, true, 1),
+                new(65, "Mini Burger", "2 JOD", 2, null, "/burger", "available",
+                    [20], ["Mini Burger", "برغر مصغر"], "", true, true, 1)]
+        };
+        var result = TinyBotSelection.Resolve(catalog, question, [], TinyBotSelection.IsArabic(question));
+        Assert.That(result.Action, Is.EqualTo(action));
+        Assert.That(result.ProductIds, Is.EqualTo(new[] { productId }));
+    }
+
+    [Test]
+    public void UnknownShoppingTargetNeverUsesThePreviouslyShownProduct()
+    {
+        var reply = TinyBotSelection.Resolve(Catalog(), "Add Mini Unicorn to my wishlist now", [1], false);
+        Assert.That(reply.Action, Is.Null);
+        Assert.That(reply.ProductIds, Is.Empty);
+    }
+
+    [Test]
+    public void ArabicPronounCanAddASinglePreviouslyShownProduct()
+    {
+        var reply = TinyBotSelection.Resolve(Catalog(), "ضيفها للسلة", [1], true);
+        Assert.That(reply.Action, Is.EqualTo("cart"));
+        Assert.That(reply.ProductIds, Is.EqualTo(new[] { 1 }));
+    }
+
+    [Test]
+    public void AvailabilityAndPriceAreAnsweredTogether()
+    {
+        var reply = TinyBotSelection.Resolve(Catalog(), "هل الأريكة المصغرة متوفرة؟ وكم سعرها؟", [], true);
+        Assert.That(reply.Message, Does.Contain("متاح").And.Contain("5"));
+        Assert.That(reply.ProductIds, Is.EqualTo(new[] { 1 }));
+    }
+
     [TestCase("Help me design a miniature room.", false)]
     [TestCase("ساعدني في تصميم غرفة مصغرة", true)]
     public void DesignRequestsReachDesignSupport(string question, bool rtl)

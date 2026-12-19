@@ -47,7 +47,11 @@ public class TinyBotController(TinyBotCatalog catalog, TinyBotGemini gemini, IWo
         var reply = TinyBotSelection.Resolve(snapshot, request.Message, request.RecentProductIds, rtl);
         var source = "catalog";
         string providerStatus = null;
-        if (reply == null && await gemini.IsConfiguredAsync())
+        var designQuestion = TinyBotSelection.IsDesignQuestion(request.Message);
+        if (reply == null && !designQuestion)
+            reply = TinyBotSelection.CatalogFallback(snapshot, request.Message, request.RecentProductIds, rtl);
+
+        if (reply == null && designQuestion && await gemini.IsConfiguredAsync())
         {
             try
             {
@@ -61,13 +65,11 @@ public class TinyBotController(TinyBotCatalog catalog, TinyBotGemini gemini, IWo
             catch (TinyBotGeminiUnavailable ex)
             {
                 providerStatus = ex.Message;
-                reply = TinyBotSelection.IsDesignQuestion(request.Message)
-                    ? TinyBotSelection.DesignFallback(snapshot, request.Message, rtl)
-                    : new TinyBotReply(labels["Unavailable"]);
+                reply = TinyBotSelection.DesignFallback(snapshot, request.Message, rtl);
                 source = "fallback";
             }
         }
-        if (reply == null && TinyBotSelection.IsDesignQuestion(request.Message))
+        if (reply == null && designQuestion)
         {
             reply = TinyBotSelection.DesignFallback(snapshot, request.Message, rtl);
             source = "fallback";
